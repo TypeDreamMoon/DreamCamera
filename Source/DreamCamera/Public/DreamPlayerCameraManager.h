@@ -37,10 +37,13 @@ public:
 	UDreamCameraComponent* FindObserver(AActor* Subject) const;
 
 protected:
+	virtual void DoUpdateCamera(float DeltaTime) override;
 	virtual void UpdateViewTargetInternal(FTViewTarget& OutVT,float DeltaTime) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
+	void PruneObservers(bool bReleaseAll);
+
 	UPROPERTY(Transient)
 	TMap<TWeakObjectPtr<AActor>,TObjectPtr<UDreamCameraComponent>> Observers;
 };

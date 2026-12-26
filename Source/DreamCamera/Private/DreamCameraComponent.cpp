@@ -225,11 +225,17 @@ bool UDreamCameraComponent::RestoreSnapshot(UDreamCameraSnapshot* Snapshot)
 	return true;
 }
 
+void UDreamCameraComponent::SetTraceSubject(AActor* Subject)
+{
+	if (!bEvaluating) TraceSubject=Subject;
+}
+
 float UDreamCameraComponent::SweepWorld(const FVector& Start,const FVector& End,float Radius) const
 {
 	UWorld* World=GetWorld();
 	if (!World) return -1.f;
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(DreamCameraSweep),false,GetOwner());
+	if (AActor* Subject=TraceSubject.Get(); Subject && Subject!=GetOwner()) Query.AddIgnoredActor(Subject);
 	FHitResult Hit;
 	const bool bHit=Radius>0.f
 		? World->SweepSingleByChannel(Hit,Start,End,FQuat::Identity,TraceChannel,FCollisionShape::MakeSphere(Radius),Query)

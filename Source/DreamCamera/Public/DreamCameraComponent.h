@@ -68,6 +68,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dream Camera")
 	TEnumAsByte<ECollisionChannel> TraceChannel=ECC_Camera;
 
+	/** Observers hosted on a manager can also ignore their target during
+	 * both live evaluation and preview. Null restores the owner-only filter. */
+	UFUNCTION(BlueprintCallable, Category="Dream Camera")
+	void SetTraceSubject(AActor* Subject);
+
 	/** Per-node timings can be disabled without changing evaluation. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dream Camera")
 	bool bRecordNodes=false;
@@ -158,6 +163,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDreamCameraAsset> BoundAsset;
+
+	UPROPERTY(Transient)
+	TWeakObjectPtr<AActor> TraceSubject;
 
 	int32 Revision=0;
 	bool bEvaluating=false;
