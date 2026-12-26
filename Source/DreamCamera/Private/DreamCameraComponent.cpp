@@ -40,6 +40,7 @@ void UDreamCameraComponent::BeginPlay()
 void UDreamCameraComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
 	State=nullptr;
+	BoundAsset=nullptr;
 	++Revision;
 	Super::EndPlay(Reason);
 }
@@ -53,14 +54,20 @@ bool UDreamCameraComponent::SetCameraAsset(UDreamCameraAsset* Asset)
 	UDreamCameraState* Fresh=NewObject<UDreamCameraState>(this,NAME_None,RF_Transient);
 	Fresh->Initialize(*Asset);
 	CameraAsset=Asset;
+	BoundAsset=Asset;
 	State=Fresh;
 	++Revision;
 	return true;
 }
 
+bool UDreamCameraComponent::HasCurrentState() const
+{
+	return State && IsValid(BoundAsset) && CameraAsset==BoundAsset;
+}
+
 bool UDreamCameraComponent::Ready()
 {
-	return !bEvaluating && IsValid(CameraAsset) && (State || SetCameraAsset(CameraAsset));
+	return !bEvaluating && (HasCurrentState() || SetCameraAsset(CameraAsset));
 }
 
 void UDreamCameraComponent::ResetCamera()
@@ -176,27 +183,27 @@ bool UDreamCameraComponent::SetNodeEnabled(FName Label,bool bEnabled)
 
 FDreamCameraResult UDreamCameraComponent::GetLastResult() const
 {
-	return State ? State->Result : FDreamCameraResult{};
+	return HasCurrentState() ? State->Result : FDreamCameraResult{};
 }
 
 FDreamCameraContext UDreamCameraComponent::GetLastContext() const
 {
-	return State ? State->LastInput : FDreamCameraContext{};
+	return HasCurrentState() ? State->LastInput : FDreamCameraContext{};
 }
 
 TArray<FDreamCameraSweep> UDreamCameraComponent::GetLastSweeps() const
 {
-	return State ? State->Queries : TArray<FDreamCameraSweep>{};
+	return HasCurrentState() ? State->Queries : TArray<FDreamCameraSweep>{};
 }
 
 TArray<FDreamCameraNodeSample> UDreamCameraComponent::GetNodeSamples() const
 {
-	return State ? State->Samples : TArray<FDreamCameraNodeSample>{};
+	return HasCurrentState() ? State->Samples : TArray<FDreamCameraNodeSample>{};
 }
 
 TArray<FName> UDreamCameraComponent::GetActiveStack() const
 {
-	return State ? State->Stack : TArray<FName>{};
+	return HasCurrentState() ? State->Stack : TArray<FName>{};
 }
 
 UDreamCameraSnapshot* UDreamCameraComponent::CaptureSnapshot()
@@ -272,7 +279,7 @@ FDreamCameraResult UDreamCameraComponent::ReplayCamera(const FDreamCameraContext
 
 const UDreamCameraNode* UDreamCameraComponent::FindMainNode(FName Label) const
 {
-	if (!State || !State->Result.bValid || Label.IsNone()) return nullptr;
+	if (!HasCurrentState() || !State->Result.bValid || Label.IsNone()) return nullptr;
 	const FDreamCameraPass* Current=&State->Layers[int32(EDreamCameraLayer::Main)];
 	if (State->ActiveId)
 	{
@@ -287,7 +294,7 @@ const UDreamCameraNode* UDreamCameraComponent::FindMainNode(FName Label) const
 
 bool UDreamCameraComponent::ApplyToView(FMinimalViewInfo& View) const
 {
-	if (!State || !State->Result.bValid) return false;
+	if (!HasCurrentState() || !State->Result.bValid) return false;
 	const auto& Pose=State->Result.Visual;
 	View.Location=Pose.Location;
 	View.Rotation=Pose.Rotation;
@@ -302,7 +309,7 @@ bool UDreamCameraComponent::ApplyToView(FMinimalViewInfo& View) const
 
 bool UDreamCameraComponent::ApplyToCamera(UCameraComponent* Target) const
 {
-	if (!State || !State->Result.bValid || !IsValid(Target)) return false;
+	if (!HasCurrentState() || !State->Result.bValid || !IsValid(Target)) return false;
 	const auto& Pose=State->Result.Visual;
 	Target->SetWorldLocationAndRotation(Pose.Location,Pose.Rotation);
 	Target->SetFieldOfView(Pose.FieldOfView);

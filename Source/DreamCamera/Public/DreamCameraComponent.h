@@ -60,6 +60,8 @@ class DREAMCAMERA_API UDreamCameraComponent : public UActorComponent
 public:
 	UDreamCameraComponent();
 
+	/** Reassigning a different asset rebuilds the observer on the next step.
+	 * After editing a recipe in place, call SetCameraAsset to recompile it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dream Camera")
 	TObjectPtr<UDreamCameraAsset> CameraAsset;
 
@@ -80,7 +82,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dream Camera")
 	FDreamCameraResult PreviewCamera(const FDreamCameraContext& Context);
 
-	/** Strict replay validates every query before committing the new state. */
+	/** Strict replay requires a newer frame and validates every query before committing. */
 	UFUNCTION(BlueprintCallable, Category="Dream Camera")
 	FDreamCameraResult ReplayCamera(const FDreamCameraContext& Context, const TArray<FDreamCameraSweep>& Sweeps);
 
@@ -154,8 +156,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UDreamCameraState> State;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UDreamCameraAsset> BoundAsset;
+
 	int32 Revision=0;
 	bool bEvaluating=false;
+	bool HasCurrentState() const;
 	bool Ready();
 	FDreamCameraResult Run(UDreamCameraState& Session, const FDreamCameraContext& Context, FSweep Trace);
 	float SweepWorld(const FVector& Start, const FVector& End, float Radius) const;

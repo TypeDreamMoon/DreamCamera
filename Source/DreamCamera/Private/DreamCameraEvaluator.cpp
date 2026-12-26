@@ -153,7 +153,7 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 	Pose.Rotation=Context.ControlRotation;
 	RunFrame.Hooks(EStage::PreDirector);
 	FName Key=S.Director ? S.Director->SelectRig(Context) : NAME_None;
-	if (!CameraAsset->FindRig(Key)) Key=CameraAsset->DefaultRig;
+	if (!BoundAsset->FindRig(Key)) Key=BoundAsset->DefaultRig;
 	FDreamCameraPass* Main=&S.Layers[uint8(ELayer::Main)];
 	int64 RequestId=0;
 	for (auto& Request : S.Requests)
@@ -165,12 +165,12 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 			RequestId=Request.Handle.Id;
 		}
 	}
-	if (Main->Key!=Key) S.Compile(*CameraAsset,Key,*Main);
+	if (Main->Key!=Key) S.Compile(*BoundAsset,Key,*Main);
 	if (Main->Key.IsNone()) return {};
 	const bool bChanged=RequestId!=S.ActiveId || Key!=S.Result.MainRig;
 	if (bChanged && !View.bCut)
 	{
-		const auto Transition=CameraAsset->FindTransition(S.Result.MainRig,Key);
+		const auto Transition=BoundAsset->FindTransition(S.Result.MainRig,Key);
 		// No blending across an instantaneous change of shot, including
 		// collision recovery and later interpolation of a recorded take.
 		View.bCut=!FMath::IsFinite(Transition.Duration) || Transition.Duration<=0.f;
@@ -201,8 +201,8 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 		Item.Distance=FMath::IsFinite(Hit) ? Hit : 0.f;
 		return Item.Distance;
 	};
-	const auto& Bounds=CameraAsset->Collision;
-	if (CameraAsset->bCollision)
+	const auto& Bounds=BoundAsset->Collision;
+	if (BoundAsset->bCollision)
 	{
 		const auto Hit=S.Clearance.Solve(Pose.Pivot,Pose.Location,Context.Velocity,Context.DeltaSeconds,View.bCut,Bounds,Probe);
 		Pose.Location=Hit.Location;
@@ -216,7 +216,7 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 	const FVector Anchor=Pose.Pivot;
 	auto Recheck=[&](const FVector& LastSafe)
 	{
-		if (!CameraAsset->bCollision) return;
+		if (!BoundAsset->bCollision) return;
 		Pose.Pivot=Anchor;
 		if (Pose.Location.Equals(LastSafe,.0001) || Pose.Location.Equals(Anchor,.0001)) return;
 		const float Hit=Probe(Anchor,Pose.Location,FMath::Max(0.f,Bounds.Radius));
