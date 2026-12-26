@@ -91,6 +91,7 @@ void UDreamCameraState::ResetHistory()
 	Blend=FDreamCameraBlendState{};
 	Clearance.Reset();
 	Result=FDreamCameraResult{};
+	LastInput=FDreamCameraContext{};
 	Queries.Reset();
 	Stack.Reset();
 	Samples.Reset();

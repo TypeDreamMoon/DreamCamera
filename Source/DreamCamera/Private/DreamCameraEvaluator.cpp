@@ -227,6 +227,7 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 	View.ArmLength=FVector::Dist(Anchor,Pose.Location);
 	View.TraceCount=S.Queries.Num();
 	for (auto& Request : S.Requests) Request.Age+=Context.DeltaSeconds;
+	S.LastInput=Context;
 	View.EvaluationMicros=float((FPlatformTime::Seconds()-Start)*1.e6);
 	View.bValid=View.Gameplay.IsFinite() && View.Visual.IsFinite();
 	S.Result=View;

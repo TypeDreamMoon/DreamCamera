@@ -82,6 +82,8 @@ public:
 	UPROPERTY()
 	FDreamCameraResult Result;
 	UPROPERTY()
+	FDreamCameraContext LastInput;
+	UPROPERTY()
 	TArray<FDreamCameraSweep> Queries;
 	UPROPERTY()
 	TArray<FDreamCameraNodeSample> Samples;

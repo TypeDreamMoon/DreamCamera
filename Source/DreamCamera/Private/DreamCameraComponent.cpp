@@ -179,6 +179,11 @@ FDreamCameraResult UDreamCameraComponent::GetLastResult() const
 	return State ? State->Result : FDreamCameraResult{};
 }
 
+FDreamCameraContext UDreamCameraComponent::GetLastContext() const
+{
+	return State ? State->LastInput : FDreamCameraContext{};
+}
+
 TArray<FDreamCameraSweep> UDreamCameraComponent::GetLastSweeps() const
 {
 	return State ? State->Queries : TArray<FDreamCameraSweep>{};

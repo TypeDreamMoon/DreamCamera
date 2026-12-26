@@ -87,6 +87,10 @@ public:
 	UFUNCTION(BlueprintPure, Category="Dream Camera")
 	FDreamCameraResult GetLastResult() const;
 
+	/** Last accepted sample, including host-provided values. Check GetLastResult().bValid first. */
+	UFUNCTION(BlueprintPure, Category="Dream Camera")
+	FDreamCameraContext GetLastContext() const;
+
 	UFUNCTION(BlueprintPure, Category="Dream Camera")
 	TArray<FDreamCameraSweep> GetLastSweeps() const;
 
