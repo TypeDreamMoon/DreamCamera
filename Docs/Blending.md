@@ -32,7 +32,9 @@ The first step of an unseeded state adopts the target immediately. A zero, negat
 | Inertial | Quintic interpolation with zero endpoint acceleration and a separate quintic decay of outgoing motion. |
 | Orbit | Sweeps the camera offset around the moving pivot and interpolates the radius. Opposite directions use a deterministic axis. A vanishing radius falls back to a straight path. |
 
-Rotation uses shortest-arc quaternion interpolation in every mode. Orbit interpolates orientation independently so it preserves authored off-center framing. The rig supplies the desired orientation. Run clearance after blending when the path must avoid geometry.
+Default transitions use shortest-arc quaternion interpolation for orientation. Orbit normally sweeps a world-space offset independently of orientation. For large angle and distance changes, such as shoulder to overhead, enable `bFramePivot` on the incoming Orbit transition. It interpolates the authored pivot direction in camera space, interpolates pitch, yaw and roll on their short axes, then reconstructs the eye from the moving pivot. Matching camera-relative bearings remain aligned through the arc. Orientation and pivot velocity carry can still act, while framing takes precedence over independent eye velocity. Use a regular quaternion transition for unconstrained spins or paths through a pole.
+
+Run clearance after blending when the path must avoid geometry. To follow the full authored zoom through open space, see [bFollowFreeZoom](Clearance.md).
 
 ## Interruption and snapshots
 

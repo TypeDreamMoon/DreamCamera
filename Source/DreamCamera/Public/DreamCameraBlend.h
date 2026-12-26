@@ -34,6 +34,11 @@ struct DREAMCAMERA_API FDreamCameraTransition
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Blend")
 	bool bPreserveVelocity = true;
 
+	/** Orbit in the lens frame to preserve the pivot's bearing and keep a level
+	 * horizon between level shots. Useful for shoulder to overhead changes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Blend", meta = (EditCondition = "Mode == EDreamCameraBlend::Orbit"))
+	bool bFramePivot = false;
+
 	/** Normalized (time, weight). The other endpoints are (0,0) and (1,1). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Blend", meta = (EditCondition = "Mode == EDreamCameraBlend::CubicBezier"))
 	FVector2D ControlPoint1 = FVector2D(0.25, 0.1);
@@ -93,6 +98,7 @@ private:
 	double Elapsed = 0.0;
 	float Alpha = 1.0f;
 	bool bInitialized = false;
+	bool bFramePivot = false;
 	bool bHasMotion = false;
 	bool bCarry = false;
 };

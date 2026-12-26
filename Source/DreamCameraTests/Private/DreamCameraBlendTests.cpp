@@ -109,6 +109,43 @@ bool FDreamCameraBlendOrbitTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDreamCameraFramedOrbitTest,
+	"DreamCamera.Blend.FramedOrbit", DreamCameraBlendTests::Flags)
+
+bool FDreamCameraFramedOrbitTest::RunTest(const FString&)
+{
+	using namespace DreamCameraBlendTests;
+	const FVector Bearing = FVector(-1., .15, .04).GetSafeNormal();
+	auto Shot = [Bearing](double Radius, double Pitch, double Yaw, const FVector& Pivot)
+	{
+		FDreamCameraPose Pose;
+		Pose.Pivot = Pivot;
+		Pose.Rotation = FRotator(Pitch, Yaw, 0.);
+		Pose.Location = Pose.Pivot + Pose.Rotation.RotateVector(Bearing * Radius);
+		return Pose;
+	};
+	auto Settings = Transition(EDreamCameraBlend::Orbit);
+	Settings.bFramePivot = true;
+	const auto Start = Shot(210., -10., 163., FVector(1., 2., 3.));
+	for (const int Hz : {30, 60, 120})
+	{
+		FDreamCameraBlendState State;
+		State.Reset(Start);
+		State.Start(Settings);
+		for (int32 I = 1; I <= Hz; ++I)
+		{
+			const auto Target = Shot(1200., -72., -136., FVector(300. * I / Hz, 24., 85.));
+			const auto P = State.Step(Target, 1.f / Hz);
+			const FVector Local = P.Rotation.UnrotateVector(P.Location - P.Pivot);
+			TestTrue(TEXT("Keep the authored bearing"), Local.GetSafeNormal().Equals(Bearing, 1.e-6));
+			TestTrue(TEXT("Keep the horizon level"), FMath::Abs(P.Rotation.Roll) < 1.e-5);
+			TestTrue(TEXT("Keep the expected zoom"), FMath::Abs(Local.Size() - (210. + 990. * State.GetAlpha())) < .001);
+			if (I == Hz) TestTrue(TEXT("End on the live shot"), P.Location.Equals(Target.Location, .001));
+		}
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDreamCameraBlendInterruptTest,
 	"DreamCamera.Blend.InterruptionAndVelocity", DreamCameraBlendTests::Flags)
 bool FDreamCameraBlendInterruptTest::RunTest(const FString&)

@@ -137,6 +137,7 @@ void FDreamCameraBlendState::Start(const FDreamCameraTransition& Settings)
 	Alpha = IsActive() ? 0.0f : 1.0f;
 	Origin = Output;
 	Mode = Settings.Mode;
+	bFramePivot = Mode == EDreamCameraBlend::Orbit && Settings.bFramePivot;
 	bCarry = IsActive() && Settings.bPreserveVelocity && bHasMotion;
 	Launch = bCarry ? Velocity : FMotion();
 	Samples.Reset();
@@ -202,7 +203,15 @@ double FDreamCameraBlendState::Weight(double Time) const
 
 FDreamCameraPose FDreamCameraBlendState::Evaluate(const FDreamCameraPose& Target, double Time, double BlendWeight) const
 {
-	FDreamCameraPose Pose = DreamCameraBlend::Between(Origin, Target, BlendWeight, Mode == EDreamCameraBlend::Orbit);
+	FDreamCameraPose Pose = DreamCameraBlend::Between(Origin, Target, BlendWeight,
+		Mode == EDreamCameraBlend::Orbit && !bFramePivot);
+	if (bFramePivot)
+	{
+		// An independent spherical eye path and quaternion path can disagree
+		// about where the subject should appear. Interpolate authored bearing
+		// in camera space instead, keeping horizon roll under author control.
+		Pose.Rotation = Origin.Rotation + (Target.Rotation - Origin.Rotation).GetNormalized() * BlendWeight;
+	}
 	if (bCarry)
 	{
 		// A displacement basis with unit initial derivative and zero final value and slope.
@@ -229,6 +238,12 @@ FDreamCameraPose FDreamCameraBlendState::Evaluate(const FDreamCameraPose& Target
 		Pose.Rotation = (FQuat::MakeFromRotationVector(Launch.Angular * AngularCarry) * Pose.Rotation.Quaternion()).GetNormalized().Rotator();
 		Pose.FieldOfView = static_cast<float>(Pose.FieldOfView + Launch.Fov * Carry);
 		Pose.FocusDistance = static_cast<float>(Pose.FocusDistance + Launch.Focus * Carry);
+	}
+	if (bFramePivot)
+	{
+		const FVector A = Origin.Rotation.UnrotateVector(Origin.Location - Origin.Pivot);
+		const FVector B = Target.Rotation.UnrotateVector(Target.Location - Target.Pivot);
+		Pose.Location = Pose.Pivot + Pose.Rotation.RotateVector(DreamCameraBlend::Orbit(A, B, BlendWeight));
 	}
 	return DreamCameraBlend::SafePose(Pose, Origin);
 }
