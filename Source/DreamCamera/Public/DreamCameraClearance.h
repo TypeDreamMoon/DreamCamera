@@ -97,11 +97,32 @@ struct DREAMCAMERA_API FDreamCameraClearanceResult
 	bool bBlocked = false;
 };
 
+/** Numeric history for handing off an existing spring arm or another camera.
+ * DesiredOffset is the unconstrained eye minus the pivot. Distance is the
+ * previous safe radial distance. Never use this in place of a live sweep. */
+USTRUCT(BlueprintType)
+struct DREAMCAMERA_API FDreamCameraClearanceHistory
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Collision")
+	FVector Pivot = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Collision")
+	FVector DesiredOffset = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Collision")
+	float Distance = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Collision")
+	float HoldSeconds = 0.f;
+};
+
 /** Keep one value per camera. Copy the complete state to checkpoint or branch playback. */
 struct DREAMCAMERA_API FDreamCameraClearanceState
 {
 	void Reset();
 	float GetDistance() const { return Distance; }
+	bool HasHistory() const { return bInitialized; }
+	bool GetHistory(FDreamCameraClearanceHistory& Out) const;
+	bool Seed(const FDreamCameraClearanceHistory& History);
 
 	/**
 	 * Sweep receives start, end and radius. Return the travel distance of the probe centre

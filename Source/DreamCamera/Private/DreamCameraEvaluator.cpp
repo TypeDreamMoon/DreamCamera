@@ -204,13 +204,21 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 	const auto& Bounds=BoundAsset->Collision;
 	if (BoundAsset->bCollision)
 	{
-		const auto Hit=S.Clearance.Solve(Pose.Pivot,Pose.Location,Context.Velocity,Context.DeltaSeconds,View.bCut,Bounds,Probe);
+		// The first sample starts a new recording segment, even when a host
+		// provided continuous collision history. Explicit cuts always reset it.
+		const bool Handoff=!S.Result.bValid && !Context.bCut && S.Clearance.HasHistory();
+		const auto Hit=S.Clearance.Solve(Pose.Pivot,Pose.Location,Context.Velocity,Context.DeltaSeconds,
+			View.bCut && !Handoff,Bounds,Probe);
 		Pose.Location=Hit.Location;
 		View.Clearance=Hit.Clear;
 		View.PredictedLimit=Hit.Limit;
 		View.bBlocked=Hit.bBlocked;
 	}
-	else View.Clearance=View.PredictedLimit=FVector::Dist(Pose.Pivot,Pose.Location);
+	else
+	{
+		S.Clearance.Reset();
+		View.Clearance=View.PredictedLimit=FVector::Dist(Pose.Pivot,Pose.Location);
+	}
 
 	// Late effects may move the lens but may not move the trusted anchor.
 	const FVector Anchor=Pose.Pivot;

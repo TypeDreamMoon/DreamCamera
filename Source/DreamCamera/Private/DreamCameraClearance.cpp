@@ -64,6 +64,32 @@ void FDreamCameraClearanceState::Reset()
 	*this = FDreamCameraClearanceState{};
 }
 
+bool FDreamCameraClearanceState::GetHistory(FDreamCameraClearanceHistory& Out) const
+{
+	if (!bInitialized) return false;
+	Out.Pivot = PreviousPivot;
+	Out.DesiredOffset = PreviousOffset;
+	Out.Distance = Distance;
+	Out.HoldSeconds = HoldRemaining;
+	return true;
+}
+
+bool FDreamCameraClearanceState::Seed(const FDreamCameraClearanceHistory& History)
+{
+	if (History.Pivot.ContainsNaN() || History.DesiredOffset.ContainsNaN() ||
+		History.DesiredOffset.IsNearlyZero() || !FMath::IsFinite(History.Distance) ||
+		History.Distance < 0.f || !FMath::IsFinite(History.HoldSeconds) || History.HoldSeconds < 0.f)
+	{
+		return false;
+	}
+	PreviousPivot = History.Pivot;
+	PreviousOffset = History.DesiredOffset;
+	Distance = FMath::Min(History.Distance, float(PreviousOffset.Size()));
+	HoldRemaining = History.HoldSeconds;
+	bInitialized = true;
+	return true;
+}
+
 FDreamCameraClearanceResult FDreamCameraClearanceState::Solve(
 	const FVector& Origin, const FVector& Desired, const FVector& Velocity, float DeltaSeconds,
 	bool bCut, const FDreamCameraCollisionSettings& Settings,

@@ -283,6 +283,33 @@ FDreamCameraResult UDreamCameraComponent::ReplayCamera(const FDreamCameraContext
 	return Result;
 }
 
+bool UDreamCameraComponent::SeedClearance(const FDreamCameraClearanceHistory& History)
+{
+	return Ready() && !State->Result.bValid && BoundAsset->bCollision && State->Clearance.Seed(History);
+}
+
+bool UDreamCameraComponent::GetClearanceHistory(FDreamCameraClearanceHistory& History) const
+{
+	return HasCurrentState() && State->Result.bValid && BoundAsset->bCollision && State->Clearance.GetHistory(History);
+}
+
+bool UDreamCameraComponent::InitializeDefaultNode(FName Label,TFunctionRef<void(UDreamCameraNode&)> Initialize)
+{
+	if (Label.IsNone() || !Ready() || State->Result.bValid) return false;
+	TGuardValue<bool> Guard(bEvaluating,true);
+	auto& Main=State->Layers[int32(EDreamCameraLayer::Main)];
+	if (Main.Key!=BoundAsset->DefaultRig) State->Compile(*BoundAsset,BoundAsset->DefaultRig,Main);
+	for (const auto& Op : Main.Ops)
+	{
+		if (Op.Node && Op.Node->Label==Label)
+		{
+			Initialize(*Op.Node.Get());
+			return true;
+		}
+	}
+	return false;
+}
+
 const UDreamCameraNode* UDreamCameraComponent::FindMainNode(FName Label) const
 {
 	if (!HasCurrentState() || !State->Result.bValid || Label.IsNone()) return nullptr;

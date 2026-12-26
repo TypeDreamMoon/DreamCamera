@@ -147,6 +147,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Dream Camera")
 	bool ApplyToCamera(UCameraComponent* Target) const;
 
+	/** Optional handoff from another camera. Accepted before the first step or after ResetCamera. */
+	UFUNCTION(BlueprintCallable, Category="Dream Camera")
+	bool SeedClearance(const FDreamCameraClearanceHistory& History);
+
+	UFUNCTION(BlueprintPure, Category="Dream Camera")
+	bool GetClearanceHistory(FDreamCameraClearanceHistory& History) const;
+
+	/** Initialize an idle default main node before the first sample. A cut discards its history.
+	 * Use only for copying node-specific values, never retain the mutable reference. */
+	bool InitializeDefaultNode(FName Label, TFunctionRef<void(UDreamCameraNode&)> Initialize);
+
 	/** Last evaluation's main pass. For inspecting node-specific readouts only. */
 	const UDreamCameraNode* FindMainNode(FName Label) const;
 	bool ApplyToView(FMinimalViewInfo& View) const;
