@@ -27,7 +27,7 @@ Call **Capture** explicitly once after each successful commit. For a host that a
 
 `NumFrames()` counts stored samples. `GetFrame(0, Frame)` copies the first sample even if its original `Frame.Context.Frame` was 500. Use **Sample Pose** to read just a pose in constant time. The index is measured in samples, including for variable-step takes. At index 1.25 the result is a quarter of the way from sample 1 to sample 2. Pass `bVisual = false` for gameplay or true for the final view.
 
-Positions, pivots, FOV and focus interpolate linearly. Rotation follows the shortest quaternion arc. If the next sample starts a cut, the previous pose holds up to the boundary. At the boundary the new pose appears immediately. Non-finite and out-of-range indices return false.
+Positions, pivots, FOV and focus interpolate linearly. Rotation follows the shortest quaternion arc. If the next sample starts a cut, the previous pose holds up to the boundary. This includes zero-duration changes of the active main shot. At the boundary the new pose appears immediately. Non-finite and out-of-range indices return false.
 
 **Get Trajectory** supplies one eye location per sample and an array of segment start indices. A nonempty take starts at index 0. Each subsequent cut starts a new segment. Skip the line into each start when drawing a path. These read operations only use stored data. Interpolated previews perform no new collision queries and cannot guarantee clearance between samples.
 
