@@ -1,5 +1,7 @@
 # DreamCamera
 
+[中文接入指南](Docs/GettingStarted.zh-CN.md)
+
 A camera plugin for Unreal Engine 5.8. Each observer owns its own evaluation history, even when several observers use the same rig. Build a camera from inline nodes, change shots with interruptible transitions and evaluate the same frame without advancing time twice.
 
 ## Design
