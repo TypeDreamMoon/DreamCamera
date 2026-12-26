@@ -374,6 +374,9 @@ bool FDreamCameraSessionReplayTest::RunTest(const FString&)
 	}
 	TestTrue(TEXT("Only the visual eye is retracted"), Expected.Gameplay.Location.Equals(FVector(-84., 0., 0.), .001) &&
 		Expected.Visual.Location.Equals(FVector(-138., 0., 0.), .001));
+	TestTrue(TEXT("Display clearance uses the final sweep, prediction stays on the primary ray"),
+		FMath::IsNearlyEqual(Expected.Clearance, Expected.ArmLength, .001f) &&
+		Expected.Clearance > Expected.PredictedLimit && Expected.bBlocked);
 	Live->EvaluateWithSweep(Input, Wall);
 	TestEqual(TEXT("Duplicate frame makes no new queries"), Calls, Queries.Num());
 
@@ -389,7 +392,12 @@ bool FDreamCameraSessionReplayTest::RunTest(const FString&)
 	const auto Accepted = Replay->ReplayCamera(Input, Queries);
 	TestTrue(TEXT("Retry uses untouched history and exact recorded hits"), Accepted.bValid &&
 		Accepted.Frame == Expected.Frame && Accepted.Gameplay.Location.Equals(Expected.Gameplay.Location) &&
-		Accepted.Visual.Location.Equals(Expected.Visual.Location));
+		Accepted.Visual.Location.Equals(Expected.Visual.Location) &&
+		Accepted.Clearance == Expected.Clearance);
+	const auto Open = Live->EvaluateWithSweep(Sample(3), [](const FVector&, const FVector&, float) { return -1.f; });
+	TestTrue(TEXT("A free visual extension reports the full clear segment"),
+		Open.bValid && !Open.bBlocked && Open.ArmLength > 100.f &&
+		FMath::IsNearlyEqual(Open.Clearance, Open.ArmLength, .001f));
 	return true;
 }
 

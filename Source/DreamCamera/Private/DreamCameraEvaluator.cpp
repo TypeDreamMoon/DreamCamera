@@ -226,13 +226,18 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 	{
 		if (!BoundAsset->bCollision) return;
 		Pose.Pivot=Anchor;
-		if (Pose.Location.Equals(LastSafe,.0001) || Pose.Location.Equals(Anchor,.0001)) return;
+		if (Pose.Location.Equals(LastSafe,.0001)) return;
+		// A positional modifier can change the ray itself. Report clearance
+		// on the ray we actually checked, not the previous desired segment.
+		const float Requested=FVector::Dist(Anchor,Pose.Location);
+		View.Clearance=Requested;
+		if (Requested<=.0001f) return;
 		const float Hit=Probe(Anchor,Pose.Location,FMath::Max(0.f,Bounds.Radius));
 		if (Hit>=0.f)
 		{
-			const float Length=FMath::Max(0.f,Hit-FMath::Max(0.f,Bounds.Padding));
-			Pose.Location=Anchor+(Pose.Location-Anchor).GetClampedToMaxSize(Length);
-			View.bBlocked=true;
+			View.Clearance=FMath::Clamp(Hit-FMath::Max(0.f,Bounds.Padding),0.f,Requested);
+			Pose.Location=Anchor+(Pose.Location-Anchor).GetClampedToMaxSize(View.Clearance);
+			View.bBlocked|=View.Clearance<Requested-.01f;
 		}
 	};
 	const FVector Safe=Pose.Location;
@@ -245,7 +250,8 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 	RunFrame.Hooks(EStage::PostEvaluate);
 	Recheck(View.Gameplay.Location);
 	View.Visual=Pose;
-	View.ArmLength=FVector::Dist(Anchor,Pose.Location);
+	View.ArmLength=FVector::Dist(Pose.Pivot,Pose.Location);
+	if (!BoundAsset->bCollision) View.Clearance=View.ArmLength;
 	View.TraceCount=S.Queries.Num();
 	for (auto& Request : S.Requests) Request.Age+=Context.DeltaSeconds;
 	S.LastInput=Context;

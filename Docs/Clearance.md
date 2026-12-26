@@ -18,6 +18,8 @@ The synchronous callback receives start, end and sphere radius. Return the dista
 
 When changing the desired arm length in a transition, enable `bFollowFreeZoom` to follow an unobstructed zoom directly. The previous arm must be fully extended, the hold timer must be clear and the current and predicted segments must both allow the new length. A recent collision or a predicted obstruction retains rate-limited recovery. The default preserves the ordinary extension limit on every frame. The current ray always has the final say.
 
+In a component result, `ArmLength` is the final eye distance and `Clearance` is the clear length of the last checked segment. A positional modifier can change that segment after the primary solve. `PredictedLimit` always describes the primary ray. With collision disabled the component reports the final arm length as clear.
+
 | Result | Interpretation |
 | --- | --- |
 | `Clear` | Maximum travel on the actual ray after padding. |
