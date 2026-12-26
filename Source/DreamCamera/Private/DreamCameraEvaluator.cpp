@@ -168,7 +168,14 @@ FDreamCameraResult UDreamCameraComponent::Run(UDreamCameraState& S,const FDreamC
 	if (Main->Key!=Key) S.Compile(*CameraAsset,Key,*Main);
 	if (Main->Key.IsNone()) return {};
 	const bool bChanged=RequestId!=S.ActiveId || Key!=S.Result.MainRig;
-	if (bChanged && !View.bCut) S.Blend.Start(CameraAsset->FindTransition(S.Result.MainRig,Key));
+	if (bChanged && !View.bCut)
+	{
+		const auto Transition=CameraAsset->FindTransition(S.Result.MainRig,Key);
+		// No blending across an instantaneous change of shot, including
+		// collision recovery and later interpolation of a recorded take.
+		View.bCut=!FMath::IsFinite(Transition.Duration) || Transition.Duration<=0.f;
+		if (!View.bCut) S.Blend.Start(Transition);
+	}
 	View.PreviousRig=bChanged ? S.Result.MainRig : S.Result.PreviousRig;
 	View.MainRig=Key;
 	S.ActiveId=RequestId;

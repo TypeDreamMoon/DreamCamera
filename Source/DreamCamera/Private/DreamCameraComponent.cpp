@@ -250,7 +250,9 @@ FDreamCameraResult UDreamCameraComponent::PreviewCamera(const FDreamCameraContex
 
 FDreamCameraResult UDreamCameraComponent::ReplayCamera(const FDreamCameraContext& Context,const TArray<FDreamCameraSweep>& Sweeps)
 {
-	if (!Ready()) return {};
+	// Live evaluation can be read repeatedly. A replay must consume a new
+	// sample, otherwise the cached result would bypass sweep verification.
+	if (!Ready() || !Context.IsValid() || Context.Frame<=State->Result.Frame) return {};
 	int32 Next=0;
 	bool bMatch=true;
 	auto Match=[&](const FVector& A,const FVector& B,float R)
