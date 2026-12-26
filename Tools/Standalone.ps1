@@ -15,7 +15,9 @@ function Read-HostJson([string]$Path) {
 
 function Invoke-HostTool([string]$Tool, [string[]]$Arguments) {
     # A pipeline also waits for the Windows GUI game executable to terminate.
-    & $Tool @Arguments | Out-Host
+    $entry = if ($Arguments[0] -like '*.dll') { $Arguments[0] } else { $Tool }
+    $record = Join-Path $run ('Process-' + [IO.Path]::GetFileNameWithoutExtension($entry) + '.log')
+    & $Tool @Arguments 2>&1 | Tee-Object -LiteralPath $record -Encoding utf8 | Out-Host
     $code = $LASTEXITCODE
     if ($code -ne 0) { throw "$Tool failed with exit code $code" }
 }
@@ -53,6 +55,7 @@ ProjectID=2DF396D56D1B481BB659E4BBAF0B9CBA
 
 [/Script/UnrealEd.ProjectPackagingSettings]
 bCookAll=False
+bUseZenStore=False
 +MapsToCook=(FilePath="/Engine/Maps/Entry")
 '@
     foreach ($kind in 'Game','Editor') {
@@ -333,7 +336,7 @@ switch ($Phase) {
         $stage = Join-Path $run 'Stage'
         Invoke-HostTool $dotnet @($uat,"-ScriptsForProject=$project",'BuildCookRun',"-project=$project",
             '-nop4','-unattended','-platform=Win64','-clientconfig=Development','-skipbuild','-skipbuildeditor',
-            '-nocompile','-nocompileeditor','-cook','-map=/Engine/Maps/Entry','-AdditionalCookerOptions=-nullrhi',
+            '-nocompile','-nocompileeditor','-cook','-map=/Engine/Maps/Entry','-AdditionalCookerOptions=-nullrhi -SkipZenStore',
             '-stage',"-stagingdirectory=$stage",'-pak','-iostore','-package','-nodebuginfo','-utf8output','-NoXGE')
         $game = Join-Path $stage 'Windows\DreamCameraHost\Binaries\Win64\DreamCameraHost.exe'
         if (!(Test-Path -LiteralPath $game -PathType Leaf)) { throw "Missing packaged game $game" }
