@@ -18,6 +18,9 @@ namespace DreamCameraManagerTests
 
 	static ADreamPlayerCameraManager* SpawnManager(UWorld* World)
 	{
+		// AActor only dispatches BlueprintNativeEvent calls in an initialized
+		// world. Keep the real reflected path through the subject interface.
+		World->InitializeActorsForPlay(FURL());
 		auto* Controller = World->SpawnActor<APlayerController>();
 		auto* Manager = World->SpawnActor<ADreamPlayerCameraManager>();
 		if (!Controller || !Manager)
