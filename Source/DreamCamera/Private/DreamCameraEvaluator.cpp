@@ -5,6 +5,9 @@ namespace
 {
 using ELayer=EDreamCameraLayer;
 using EStage=EDreamCameraStage;
+using EField=EDreamCameraFields;
+constexpr int32 WritableFields=int32(EField::Location)|int32(EField::Pivot)|int32(EField::Rotation)
+	|int32(EField::FieldOfView)|int32(EField::FocusDistance);
 
 FDreamCameraPose Mix(const FDreamCameraPose& A,const FDreamCameraPose& B,float Weight)
 {
@@ -37,17 +40,20 @@ struct FCameraRun
 	{
 		const double Start=bProfile ? FPlatformTime::Seconds() : 0.;
 		const FDreamCameraPose Before=Pose;
+		// Capture the grant before user code runs, including script overrides.
+		const int32 Grant=Hook ? Hook->WriteMask : 0;
+		const float Weight=Hook ? Hook->Weight : 1.f;
 		Node.Evaluate(In,Pose);
 		Pose.Sanitize(Before);
 		if (Hook)
 		{
-			auto Allows=[Hook](EDreamCameraFields Field){return (Hook->WriteMask & int32(Field))!=0;};
+			auto Allows=[Grant](EDreamCameraFields Field){return (Grant & int32(Field))!=0;};
 			if (!Allows(EDreamCameraFields::Location)) Pose.Location=Before.Location;
 			if (!Allows(EDreamCameraFields::Pivot)) Pose.Pivot=Before.Pivot;
 			if (!Allows(EDreamCameraFields::Rotation)) Pose.Rotation=Before.Rotation;
 			if (!Allows(EDreamCameraFields::FieldOfView)) Pose.FieldOfView=Before.FieldOfView;
 			if (!Allows(EDreamCameraFields::FocusDistance)) Pose.FocusDistance=Before.FocusDistance;
-			Pose=Mix(Before,Pose,Hook->Weight);
+			Pose=Mix(Before,Pose,Weight);
 		}
 		if (bProfile)
 		{
@@ -62,7 +68,7 @@ struct FCameraRun
 	bool Match(const FDreamCameraExtension& Entry,EStage Stage,FName Slot) const
 	{
 		const auto* X=Entry.Executor.Get();
-		return X && Enabled(*X) && X->Weight>0.f && X->Stage==Stage &&
+		return X && Enabled(*X) && FMath::IsFinite(X->Weight) && X->Weight>0.f && X->Stage==Stage &&
 			(Stage!=EStage::Named || Slot==X->Slot);
 	}
 
@@ -86,13 +92,13 @@ struct FCameraRun
 					const bool bReplace=Slot->bAllowReplacement && State.Hooks.ContainsByPredicate([&](const auto& Hook)
 					{
 						return Match(Hook,EStage::Named,Slot->Slot) && Hook.Executor->bReplaceDefault
-							&& Hook.Executor->WriteMask!=0;
+							&& (Hook.Executor->WriteMask & WritableFields)!=0;
 					});
 					if (!bReplace) Range(Pass,I+1,Next);
 					Hooks(EStage::Named,Slot->Slot);
 				}
 				else if (Node->IsA<UDreamCameraIncludeNode>()) Range(Pass,I+1,Next);
-				else Execute(*Node);
+				else if (!Node->IsA<UDreamCameraExecutor>()) Execute(*Node);
 			}
 			I=Next;
 		}

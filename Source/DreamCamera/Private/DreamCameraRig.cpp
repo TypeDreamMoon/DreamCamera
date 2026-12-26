@@ -46,6 +46,8 @@ bool UDreamCameraAsset::ValidateGraph(FString& Error) const
 		for (const auto& Node : Nodes)
 		{
 			if (!IsValid(Node)) return Fail(TEXT("Missing camera node"));
+			if (Node->IsA<UDreamCameraExecutor>())
+				return Fail(TEXT("Executors must use the asset executor list or RegisterExecutor"));
 			if (Path.Contains(Node)) return Fail(TEXT("Recursive node or rig inclusion"));
 			if (Path.Num()>=32 || ++Count>4096) return Fail(TEXT("Expanded rig exceeds graph budget"));
 			Path.Add(Node);
