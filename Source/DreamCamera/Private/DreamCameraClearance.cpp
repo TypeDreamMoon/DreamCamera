@@ -128,12 +128,16 @@ FDreamCameraClearanceResult FDreamCameraClearanceState::Solve(
 			(Origin - PreviousPivot) / DeltaSeconds, (Offset - PreviousOffset) / DeltaSeconds,
 			Reach, Result.Clear, Measure);
 	}
+	// Do not apply collision recovery to a deliberate zoom on an open ray.
+	// Test the previous uncompressed offset before replacing it.
+	const bool bFreeZoom = Settings.bFollowFreeZoom && HoldRemaining <= 0.f &&
+		Result.Limit >= Reach && Distance >= static_cast<float>(PreviousOffset.Size()) - .001f;
 	PreviousPivot = Origin;
 	PreviousOffset = Offset;
 	bInitialized = true;
 
 	const float HoldBelow = Reach - FMath::Max(0.f, Settings.HoldThreshold);
-	if (bDiscontinuous || Distance <= 0.f)
+	if (bDiscontinuous || bFreeZoom || Distance <= 0.f)
 	{
 		Distance = Result.Clear;
 		HoldRemaining = 0.f;

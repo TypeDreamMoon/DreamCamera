@@ -16,6 +16,8 @@ const FDreamCameraClearanceResult View = Clearance.Solve(
 
 The synchronous callback receives start, end and sphere radius. Return the distance travelled by the probe centre before contact, a negative value for a miss, or zero for initial overlap. Apply any actor exclusions in the callback. The solver subtracts padding once. A callback reporting initial overlap collapses the camera to the pivot. A distance alone cannot determine an escape direction, so keep the pivot outside geometry or resolve penetration in the host before solving.
 
+When changing the desired arm length in a transition, enable `bFollowFreeZoom` to follow an unobstructed zoom directly. The previous arm must be fully extended, the hold timer must be clear and the current and predicted segments must both allow the new length. A recent collision or a predicted obstruction retains rate-limited recovery. The default preserves the ordinary extension limit on every frame. The current ray always has the final say.
+
 | Result | Interpretation |
 | --- | --- |
 | `Clear` | Maximum travel on the actual ray after padding. |

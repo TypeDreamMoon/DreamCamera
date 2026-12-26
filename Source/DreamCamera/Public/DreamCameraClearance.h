@@ -45,6 +45,11 @@ struct DREAMCAMERA_API FDreamCameraCollisionSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, AdvancedDisplay, Category = "Prediction", meta = (ClampMin = "0", ClampMax = "1", EditCondition = "bPredict"))
 	float MaxFalloff = 0.6f;
 
+	/** Follow authored distance changes immediately when both rays are free.
+	 * An arm that is obstructed or recovering still obeys its physical limits. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Response")
+	bool bFollowFreeZoom = false;
+
 	/** Speed limit in cm/s for predicted retraction. Actual hits apply immediately. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Response", meta = (ClampMin = "0"))
 	float RetractSpeed = 1020.f;

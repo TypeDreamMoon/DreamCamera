@@ -3,6 +3,32 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDreamCameraClearanceFreeZoom, "DreamCamera.Clearance.AuthoredZoom",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamCameraClearanceFreeZoom::RunTest(const FString&)
+{
+	FDreamCameraCollisionSettings Settings;
+	Settings.bPredict = false;
+	FDreamCameraClearanceState State;
+	auto Step = [&](double Length, float Hit = -1.f)
+	{
+		return State.Solve(FVector::ZeroVector, FVector(-Length,0.,0.), FVector::ZeroVector,
+			1.f/60.f, false, Settings, [Hit](const FVector&,const FVector&,float){ return Hit; });
+	};
+	Step(210.);
+	TestTrue(TEXT("Compatibility mode limits arm extension"), Step(800.).Distance < 216.);
+	State.Reset();
+	Settings.bFollowFreeZoom = true;
+	Step(210.);
+	TestEqual(TEXT("Open zoom follows the rig"), Step(1200.).Distance, 1200.f);
+	TestEqual(TEXT("Immediate reframe inward"), Step(210.).Distance, 210.f);
+	const auto Wall = Step(1200., 131.25f);
+	TestTrue(TEXT("Never skip a present hit"), Wall.bBlocked && Wall.Distance == 130.f);
+	TestTrue(TEXT("Leaving a wall still requires recovery"), Step(1200.).Distance < 136.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDreamCameraClearanceHighRate, "DreamCamera.Clearance.HighFrameRate",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
 
